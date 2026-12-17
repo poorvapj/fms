@@ -88,8 +88,8 @@ export function JobCardForm({ value, onChange, images, onImages, options, public
     q('property_no', 'Property No.', true, <input className="input" value={value.property_no} onChange={set('property_no')} placeholder="e.g. B-204 / Villa 12 / Block C" maxLength={120} />),
     q('target_date', 'Work Completion Date', true, <input type="date" className="input" min={todayInput()} value={value.target_date} onChange={set('target_date')} />),
     <div key="date-spacer" />, // date sits alone on its row
-    q('images', 'Image of Location', true, <ImagePicker files={images} onChange={onImages} max={10} accept="image/*,video/mp4,video/quicktime" maxMb={100} onError={onError} label="Add photo/video" />,
-      { full: true, help: 'Upload up to 10 photos or videos (max 100 MB each).' }),
+    q('images', 'Image of Location', true, <ImagePicker files={images} onChange={onImages} max={10} onError={onError} label="Add photo" />,
+      { full: true, help: 'Upload up to 10 photos (max 15 MB each).' }),
     q('description', 'Narration', true, <textarea className="input" value={value.description} onChange={set('description')} maxLength={5000} placeholder="Describe the work / problem" />, { full: true }),
     !publicMode ? q('reason', 'Reason', false, <input className="input" value={value.reason} onChange={set('reason')} maxLength={2000} placeholder="Why is this work needed?" />, { full: true }) : null,
   ];

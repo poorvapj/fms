@@ -560,7 +560,7 @@ function StageStripIcon({ s }: { s: Stage }) {
 function StageStrip({ d }: { d: Detail }) {
   return (
     <div className="stage-strip">
-      {d.stages.filter((s) => s.stage_key !== 'material').map((s) => (
+      {d.stages.map((s) => (
         <div className={`stage-strip-item ${s.status}`} key={s.stage_key}>
           <span className="stage-strip-dot"><StageStripIcon s={s} /></span>
           <div className="stage-strip-name">{s.name}</div>
