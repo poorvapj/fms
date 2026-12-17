@@ -3,27 +3,9 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { EMPTY_JOB_CARD, JobCardForm, missingKeys, toFormData, type FieldKey, type JobCardValues } from '../components/JobCardForm';
 import { ErrorBox, Loading } from '../components/ui';
-import { errorText } from '../lib/api';
+import { api, errorText } from '../lib/api';
 
 interface Options { properties: { id: number; name: string }[]; categories: { id: number; name: string }[]; work_types: { key: string; label: string }[] }
-
-// Submissions now go straight to nexora's own FMS Job Cards (api.nexoraos.in), not this app's
-// own backend/database — this form and nexora's /fms/public/job-card form both feed the same
-// Job Card system there. Public, cookie-less endpoints (CORS allows any origin for these), so a
-// plain fetch is used here instead of the app's own credentialed `api` client.
-const NEXORA_API_BASE = 'https://api.nexoraos.in/api';
-async function nexoraPublicGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${NEXORA_API_BASE}${path}`);
-  const data = await res.json();
-  if (!res.ok || data?.success === false) throw new Error(data?.message || `Request failed (${res.status})`);
-  return data.data as T;
-}
-async function nexoraPublicPost<T>(path: string, body: FormData): Promise<T> {
-  const res = await fetch(`${NEXORA_API_BASE}${path}`, { method: 'POST', body });
-  const data = await res.json();
-  if (!res.ok || data?.success === false) throw new Error(data?.message || `Request failed (${res.status})`);
-  return data.data as T;
-}
 
 /** "Job Card-Work Capture Form" — open form (no login), replaces the Google Form. */
 export function PublicForm() {
@@ -38,7 +20,7 @@ export function PublicForm() {
   const [done, setDone] = useState<{ request_no: string; tracking_token: string } | null>(null);
 
   useEffect(() => {
-    nexoraPublicGet<Options>('/fms/public/form-options').then(setOpts).catch((e) => setLoadError(errorText(e)));
+    api.get<Options>('/public/form-options').then(setOpts).catch((e) => setLoadError(errorText(e)));
   }, []);
 
   const invalid: FieldKey[] = tried ? missingKeys(value, images, { email: true }) : [];
@@ -54,7 +36,7 @@ export function PublicForm() {
     }
     setBusy(true);
     try {
-      setDone(await nexoraPublicPost<{ request_no: string; tracking_token: string }>('/fms/public/requests', toFormData(value, images, { website })));
+      setDone(await api.post('/public/requests', toFormData(value, images, { website })));
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(errorText(err));
@@ -64,8 +46,7 @@ export function PublicForm() {
   };
 
   const clear = () => { setValue(EMPTY_JOB_CARD); setImages([]); setTried(false); setError(null); };
-  // The job card now lives in nexora, not this app's own DB — track it there.
-  const trackUrl = done ? `https://nexoraos.in/fms/public/track/${done.tracking_token}` : '';
+  const trackUrl = done ? `${window.location.origin}/track/${done.tracking_token}` : '';
 
   return (
     <div className="public-wrap">
@@ -86,7 +67,7 @@ export function PublicForm() {
                 <button className="btn" onClick={() => navigator.clipboard?.writeText(trackUrl)}>Copy</button>
               </div>
               <div className="row">
-                <a className="btn primary" href={trackUrl} target="_blank" rel="noreferrer">Track this job card</a>
+                <Link className="btn primary" to={`/track/${done.tracking_token}`}>Track this job card</Link>
                 <button className="btn" onClick={() => { setDone(null); clear(); setValue({ ...EMPTY_JOB_CARD, requester_email: value.requester_email }); }}>Submit another response</button>
               </div>
             </div>
